@@ -45,11 +45,11 @@ Construir uma infraestrutura corporativa interligando duas redes locais (LAN 1 e
 
 ---
 
-### Cenário 2: Falha de Endereçamento IPv4 (Máscara de Sub-rede / Conflito de IP)
-* **Falha Injetada:** Alteração de endereçamento/máscara de sub-rede no `PC-2` (`192.168.10.11`), comprometendo a delimitação lógica da rede local e a resolução de destino para hosts remotos.
-* **Sintoma:** Isolamento de comunicação externa a partir do `PC-2` ao tentar alcançar o `Server-1` (`192.168.20.100`), mantendo apenas o alcance local com o `PC-1` (`192.168.10.10`).
-* **Diagnóstico:** Auditoria com `ipconfig` e análise de comportamento ARP (`arp -a`) e ICMP (`ping`) para isolar o erro de configuração lógica no host.
-* **Resolução:** Restauração da configuração IPv4 correta no `PC-2` (`192.168.10.11` / máscara `255.255.255.0`) e validação da conectividade com o servidor.
+### Cenário 2: Falha de Máscara de Sub-rede (`255.255.0.0`) e Análise de Proxy ARP
+* **Falha Injetada:** Alteração da máscara de sub-rede do `PC-2` (`192.168.10.11`) de `255.255.255.0` (`/24`) para `255.255.0.0` (`/16`), com o recurso **Proxy ARP** desativado (`no ip proxy-arp`) na interface `GigabitEthernet0/0` do `Router-1` para isolar o comportamento real da falha de sub-rede.
+* **Sintoma:** O `PC-2` mantém comunicação normal com o `PC-1` (`192.168.10.10`), mas perde completamente o acesso ao `Server-1` (`192.168.20.100`), pois passa a interpretar toda a faixa `192.168.0.0/16` como parte da própria rede local e tenta resolver o MAC do servidor diretamente via ARP na LAN 1 em vez de acionar o Gateway Padrão (`192.168.10.1`).
+* **Diagnóstico:** Auditoria com `ipconfig` no `PC-2` evidenciando a máscara superdimensionada (`255.255.0.0`) e testes de `ping` mostrando 0% de perda para o host local (`192.168.10.10`) e 100% de perda (*Request timed out*) para o servidor remoto (`192.168.20.100`).
+* **Resolução:** Restauração da máscara de sub-rede do `PC-2` para `255.255.255.0` (e reativação do `ip proxy-arp` no `Router-1`), restabelecendo o encaminhamento via gateway e o alcance ao `Server-1`.
 
 ![Diagnóstico Cenário 2](cenario2-enderecamento-ipv4.png)
 
